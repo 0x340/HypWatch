@@ -27,14 +27,14 @@ namespace data
 
 	namespace offset
 	{
-		namespace hyperion // TODO
+		namespace hyperion // outdated
 		{
-			constexpr u64 violation_table{ 0x0 }; // table @ RobloxPlayerBeta.dll -> ViolationTable
-			constexpr u64 table_index{ 0x0 };	// u8 @ ViolationTable -> Index
-			constexpr u64 table_slots{ 0x0 };	// u8[4] @ ViolationTable -> Slots[ index ]
+			constexpr u64 violation_table{ 0x52cee }; // table @ RobloxPlayerBeta.dll -> ViolationTable
+			constexpr u64 table_index{ 0x7 };	// u8 @ ViolationTable -> Index
+			constexpr u64 table_slots{ 0xb };	// u8[4] @ ViolationTable -> Slots[ index ]
 			//
-			constexpr int slot_count{ 0x0 };	// i32 @ ViolationTable -> SlotCount
-			constexpr int slot_size{ 0x0 };	// i32 @ ViolationTable -> SlotSize
+			constexpr int slot_count{ 7 };	// i32 @ ViolationTable -> SlotCount
+			constexpr int slot_size{ 4 };	// i32 @ ViolationTable -> SlotSize
 		} // namespace hyperion
 
 		namespace instance
