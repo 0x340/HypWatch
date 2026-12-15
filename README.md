@@ -1,6 +1,6 @@
 # HypWatch
 
-It reads the Hyperion violation table and the Luau violation state, and logs any detected violations to the console with known violation being named
+It reads the Hyperion violation table and the Luau violation state, it detects violations by reading their bitfield, after it logs any violations with known violation being named.
 
 > *Currently on game version-219ebb0408944973*
 
