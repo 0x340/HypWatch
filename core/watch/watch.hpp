@@ -5,9 +5,9 @@
 namespace watch
 {
 	constexpr uptr invalid_state{ 0 };
-	uptr decrypt_state( uptr encrypted_state ) noexcept;
+	uptr decode_state( uptr address ) noexcept;
 	//
-	i32 get_registry( uptr state, i32 bit_index ) noexcept;
+	u32 get_registry_flags( uptr state ) noexcept;
 	uptr get_script_context( uptr roblox_base ) noexcept;
 	//
 	u32 get_hyperion_violations( uptr hyperion_base ) noexcept;
