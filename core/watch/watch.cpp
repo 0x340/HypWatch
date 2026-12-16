@@ -13,47 +13,46 @@ using namespace data;
 
 namespace watch
 {
-	uptr decrypt_state( uptr encrypted_state ) noexcept
+	uptr decode_state( uptr address ) noexcept
 	{
-		u32 low = memory::read<u32>( encrypted_state ) -  static_cast<uint32_t>( encrypted_state );
-		u32 high = memory::read<u32>( encrypted_state + 4 ) -  static_cast<uint32_t>( encrypted_state );
+		u64 encoded = memory::read<u64>( address );
+		u32 key = static_cast<u32>( address );
+		u32 low = static_cast<u32>( encoded ) - key;
+		u32 high = static_cast<u32>( encoded >> 32 ) - key;
 		//
-		u64 value = static_cast<u64>( high ) << 32;
-		value |= low;
-		//
-		return { value };
+		return { ( static_cast<u64>( high ) << 32 ) | low };
 	}
 
-	i32 get_registry( uptr state, i32 bit_index ) noexcept
+	u32 get_registry_flags( uptr state ) noexcept
 	{
 		if ( !state ) return {};
 		//
 		uptr global = memory::read<uptr>( state + offset::luau::state_to_global );
 		if ( !global ) return {};
 		//
-		u32 registry = memory::read<u32>( global + offset::luau::registry_free );
-		if ( !registry ) return {};
+		return { memory::read<u32>( global + offset::luau::registry_free ) };
+	};
+
+	uptr get_child( uptr instance, uptr child_offset ) noexcept
+	{
+		uptr list = memory::read<uptr>( instance + offset::instance::children_start );
+		if ( !list ) return { invalid_state };
 		//
-		i32 value = ( registry >> bit_index ) & 1;
+		list = memory::read<uptr>( list );
+		if ( !list ) return { invalid_state };
 		//
-		return { value };
+		return { memory::read<uptr>( list + child_offset ) };
 	};
 
 	uptr get_script_context( uptr roblox_base ) noexcept
 	{
-		uptr data_model = memory::read<uptr>( roblox_base + offset::instance::fake_data_model );
+		uptr fake_model = memory::read<uptr>( roblox_base + offset::instance::fake_data_model );
+		if ( !fake_model ) return { invalid_state };
+		//
+		uptr data_model = memory::read<uptr>( fake_model + offset::instance::real_data_model );
 		if ( !data_model ) return { invalid_state };
 		//
-		data_model = memory::read<uptr>( data_model + offset::instance::real_data_model );
-		//
-		uptr children = memory::read<uptr>( data_model + offset::instance::children_start );
-		if ( !children ) return { invalid_state };
-		//
-		children = memory::read<uptr>( children );
-		uptr context = memory::read<uptr>( children + offset::instance::script_context );
-		if ( !context ) return { invalid_state };
-		//
-		return { context };
+		return { get_child( data_model, offset::instance::script_context ) };
 	};
 
 	u32 get_hyperion_violations( uptr hyperion_base ) noexcept
@@ -62,14 +61,13 @@ namespace watch
 		//
 		u8 index = memory::read<u8>( violation_table + offset::hyperion::table_index );
 		if ( index >= offset::hyperion::slot_count ) return {};
-		uptr encrypted_tabe = violation_table + ( index * offset::hyperion::slot_size ) + offset::hyperion::table_slots;
+		uptr slot_address = violation_table + offset::hyperion::table_slots + ( index * offset::hyperion::slot_size );
+		std::array<u8, offset::hyperion::slot_size> slot = memory::read<std::array<u8, offset::hyperion::slot_size>>( slot_address );
 		//
 		u32 violations = 0;
-		for (int i = 0; i < offset::hyperion::slot_size; ++i)
+		for ( int i = 0; i < offset::hyperion::slot_size; ++i )
 		{
-			u8 value = memory::read<u8>( encrypted_tabe + i );
-			//
-			value = static_cast<uint8_t>( ~value );
+			u8 value = static_cast<uint8_t>( ~slot[ i ] );
 			value = static_cast<uint8_t>( ( value >> 2 ) | ( value << 6 ) );
 			violations |= static_cast<uint32_t>( value ) << ( i * 8 );
 		};
@@ -85,14 +83,13 @@ namespace watch
 		uptr encrypted_global_state = script_context + offset::luau::context_states + offset::luau::global_state_entry;
 		uptr encrypted_actor_state = encrypted_global_state + offset::luau::actor_state_delta;
 		//
-		uptr global_state = decrypt_state( encrypted_global_state + offset::luau::encrypted_state_delta );
-		uptr actor_state = decrypt_state( encrypted_actor_state + offset::luau::encrypted_state_delta );
+		uptr global_state = decode_state( encrypted_global_state + offset::luau::encrypted_state_delta );
+		uptr actor_state = decode_state( encrypted_actor_state + offset::luau::encrypted_state_delta );
 		if ( !global_state || !actor_state ) return { };
 		//
-		u32 value = u32(
-			( get_registry( global_state, 28 ) & get_registry( actor_state, 28 ) ) |
-			( ( get_registry( global_state, 29 ) & get_registry( actor_state, 29 ) ) << 1 ) |
-			( ( get_registry( global_state, 30 ) & get_registry( actor_state, 30 ) ) << 2 ) );
+		u32 global_flags = get_registry_flags( global_state );
+		u32 actor_flags = get_registry_flags( actor_state );
+		u32 value = ( ( global_flags >> 28 ) & ( actor_flags >> 28 ) ) & 0x7;
 		//
 		return { value };
 	};
@@ -110,12 +107,12 @@ namespace watch
 				}
 			}
 		}
-		else
+		else // nothing
 		{
 			// _INFO_LOG( "hyperion: 0x0" );
 		}
 
-		if ( luau_violations != 0x7 ) // 0x7 is clean
+		if ( luau_violations != 0x7 ) // 0x7 -> clean
 		{
 			_WARN_LOG( "luau violation: 0x{:x}", luau_violations );
 			for ( std::pair<const u32, const char*>& violation : data::known_luau_violations )
@@ -126,7 +123,7 @@ namespace watch
 				}
 			}
 		}
-		else
+		else // nothing
 		{
 			// _INFO_LOG( "luau: 0x7" );
 		}
