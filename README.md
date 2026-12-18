@@ -4,6 +4,8 @@ It reads the Hyperion violation table and the Luau violation state, it detects v
 
 > *Currently on Game version-219ebb0408944973*
 
+I do not plan on updating it, if you want me to open a issue
+
 **Requirements**
 
 - Windows x64
