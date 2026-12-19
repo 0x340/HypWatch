@@ -143,9 +143,3 @@ typedef double f64;
 typedef std::uintptr_t uptr;
 typedef std::intptr_t iptr;
 typedef std::size_t usize;
-
-namespace module
-{
-    template <typename type_t, typename... compare_types_t>
-    concept is_any_of = (std::same_as<type_t, compare_types_t> or ...);
-}
