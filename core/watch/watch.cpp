@@ -17,8 +17,8 @@ namespace watch
 	{
 		u64 encoded = memory::read<u64>( address );
 		u32 key = static_cast<u32>( address );
-		u32 low = static_cast<u32>( encoded ) - key;
-		u32 high = static_cast<u32>( encoded >> 32 ) - key;
+		u32 low = static_cast<u32>( encoded ) ^ key;
+		u32 high = static_cast<u32>( encoded >> 32 ) ^ key;
 		//
 		return { ( static_cast<u64>( high ) << 32 ) | low };
 	}
@@ -49,27 +49,26 @@ namespace watch
 		uptr fake_model = memory::read<uptr>( roblox_base + offset::instance::fake_data_model );
 		if ( !fake_model ) return { invalid_state };
 		//
-		uptr data_model = memory::read<uptr>( fake_model + offset::instance::real_data_model );
-		if ( !data_model ) return { invalid_state };
+		uptr root = memory::read<uptr>( fake_model + offset::instance::real_data_model );
+		if ( !root ) return { invalid_state };
 		//
-		return { get_child( data_model, offset::instance::script_context ) };
+		return { get_child( root, offset::instance::script_context ) };
 	};
 
 	u32 get_hyperion_violations( uptr hyperion_base ) noexcept
 	{
-		uptr violation_table = hyperion_base + offset::hyperion::violation_table;
+		std::array<u8, offset::hyperion::table_read_size> table = memory::read<std::array<u8, offset::hyperion::table_read_size>>( hyperion_base + offset::hyperion::violation_table );
 		//
-		u8 index = memory::read<u8>( violation_table + offset::hyperion::table_index );
+		u8 index = table[ offset::hyperion::table_index ];
 		if ( index >= offset::hyperion::slot_count ) return {};
-		uptr slot_address = violation_table + offset::hyperion::table_slots + ( index * offset::hyperion::slot_size );
-		std::array<u8, offset::hyperion::slot_size> slot = memory::read<std::array<u8, offset::hyperion::slot_size>>( slot_address );
 		//
 		u32 violations = 0;
 		for ( int i = 0; i < offset::hyperion::slot_size; ++i )
 		{
-			u8 value = static_cast<uint8_t>( ~slot[ i ] );
-			value = static_cast<uint8_t>( ( value >> 2 ) | ( value << 6 ) );
-			violations |= static_cast<uint32_t>( value ) << ( i * 8 );
+			u8 value = table[ offset::hyperion::table_slots + ( index * offset::hyperion::slot_size ) + i ];
+			value ^= table[ offset::hyperion::table_xor_key + i ];
+			//
+			violations |= static_cast<u32>( value ) << ( i * 8 );
 		};
 		//
 		return { violations };
