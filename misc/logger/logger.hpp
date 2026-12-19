@@ -24,6 +24,9 @@ namespace logger
 		FILE* m_file = nullptr;
 
 		[[nodiscard]] static std::pair<const char*, u32> get_level_info( e_log_level level ) noexcept;
+		[[nodiscard]] static HANDLE initialize_console( ) noexcept;
+		static void resize_console( HANDLE console_output ) noexcept;
+		static void configure_console( HANDLE console_output ) noexcept;
 
 	public:
 		c_logger( ) noexcept;
