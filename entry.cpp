@@ -8,13 +8,14 @@
 // core -> watch
 #include "core/watch/watch.hpp"
 
-i32 main( ) // version 219ebb0408944973
+i32 main( ) // version c1f9d027352b4852
 {
 	logger::g_logger = std::make_unique<logger::c_logger>( );
 	//
 	if ( !memory::open_process("RobloxPlayerBeta.exe" ) )
 	{
-		_ERR_LOG( "process not found" );
+		_ERR_LOG( "failed to open process" );
+		return { 1 };
 	}
 	//
 	uptr hyperion_base = memory::get_module( "RobloxPlayerBeta.dll" );
