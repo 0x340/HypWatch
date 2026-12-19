@@ -2,7 +2,7 @@
 
 It reads the Hyperion violation table and the Luau violation state, it detects violations by reading their bitfield, after it logs any violations with known violation being named.
 
-> *Currently on Game version-"c1f9d027352b4852"*
+> *Currently on Game version-c1f9d027352b4852*
 
 I am not planning on updating this, if you want me to, open a issue
 
