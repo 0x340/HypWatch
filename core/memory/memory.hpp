@@ -106,6 +106,9 @@ namespace memory
             ULONG Length;
             HANDLE RootDirectory;
             PVOID ObjectName;
+            ULONG Attributes;
+            PVOID SecurityDescriptor;
+            PVOID SecurityQualityOfService;
         };
 
         struct string_t
