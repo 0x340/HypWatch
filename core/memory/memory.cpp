@@ -339,7 +339,7 @@ namespace memory
         client_id.UniqueThread = nullptr;
 
         HANDLE handle = nullptr;
-        NTSTATUS status = helper::open_process_syscall (&handle, PROCESS_ALL_ACCESS, &attributes, &client_id);
+        NTSTATUS status = helper::open_process_syscall (&handle, PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, &attributes, &client_id);
 
         if (!NT_SUCCESS (status) || !handle)
         {
